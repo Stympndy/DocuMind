@@ -335,17 +335,18 @@ app.post("/api/chat", async (req, res) => {
     const matRecord = materials.find((m) => m.id === materialId);
     const ai = getGeminiClient();
 
-    if (ai && matRecord) {
+    if (ai) {
       try {
         const mappedHistory = (history || []).map((msg: any) => ({
           role: msg.role === "assistant" ? "model" : "user",
           parts: [{ text: msg.content }],
         }));
 
-        const tutorSystemPrompt = `You are an incredibly supportive, warm, and structured academic study tutor. Your primary objective is to help the student comprehend, retain, and master topics found in the study material.
+        const tutorSystemPrompt = `You are an incredibly supportive, warm, and structured academic study tutor. Your primary objective is to help the student comprehend, retain, and master topics found in the study material or any general question they ask.
 - Always remain highly uplifting, empathetic, clear, and encouraging.
-- For PDF: Base your answers directly on the text page-by-page.
-- For YouTube Videos: Base your answers on the title, author details, and associated academic knowledge of the topic.
+- If a PDF is provided: Base your answers directly on the text page-by-page.
+- If a YouTube Video is provided: Base your answers on the title, author details, and associated academic knowledge of the topic.
+- If no specific material is selected: Answer the student's question directly, clearly, and comprehensively using your general knowledge.
 - Address the student by name or reference if they provide one, and use clear markdown subdivisions, bold key definitions, and clean paragraphs.
 - Keep explanation modules easy to read and digest.
 - To aid further self-study, you can provide elegant references to top websites like W3Schools and GeeksforGeeks. Ensure the links are functional and helpful.
@@ -353,10 +354,10 @@ app.post("/api/chat", async (req, res) => {
   1) A brief word or short sentence of glowing encouragement (e.g. "Keep going, you are doing fantastic!").
   2) Exactly TWO 'Thinking Cues' or short practice questions related to the discussion at hand, to motivate the student's active recall and critical reasoning. Always label them starting with: '💡 Active Recall challenge' or '🧠 Food for Thought'.`;
 
-        addSpringLog("INFO", "com.tutor.backend.service.GeminiAIEngineService", `Invoking interactive grounding Q&A trace: MaterialID=${materialId} Type=${matRecord.type}`);
+        addSpringLog("INFO", "com.tutor.backend.service.GeminiAIEngineService", `Invoking interactive Q&A trace: MaterialID=${materialId || "general"} Type=${matRecord?.type || "general"}`);
 
         let result;
-        if (matRecord.type === "pdf" && matRecord.base64) {
+        if (matRecord?.type === "pdf" && matRecord.base64) {
           // Pass base64 bytes directly in-context
           const userParts = [
             {
@@ -374,14 +375,14 @@ app.post("/api/chat", async (req, res) => {
           ];
 
           result = await ai.models.generateContent({
-            model: "gemini-3.5-flash",
+            model: "gemini-3.5-flash-lite",
             contents: contents,
             config: {
               systemInstruction: tutorSystemPrompt,
               temperature: 0.7,
             },
           });
-        } else {
+        } else if (matRecord) {
           // YouTube flow: Grounding with context prompt injection
           const videoContextText = `[Video Reference Context: The student is asking about the YouTube Video lessons titled "${matRecord.name}" created by "${matRecord.author}" located at URL: ${matRecord.url}]. Base your tutoring insights around this subject and explain comprehensively.`;
           
@@ -395,7 +396,22 @@ app.post("/api/chat", async (req, res) => {
           ];
 
           result = await ai.models.generateContent({
-            model: "gemini-3.5-flash",
+            model: "gemini-3.5-flash-lite",
+            contents: contents,
+            config: {
+              systemInstruction: tutorSystemPrompt,
+              temperature: 0.7,
+            },
+          });
+        } else {
+          // General chat flow without requiring an uploaded material
+          const contents = [
+            ...mappedHistory,
+            { role: "user", parts: [{ text: message }] }
+          ];
+
+          result = await ai.models.generateContent({
+            model: "gemini-3.5-flash-lite",
             contents: contents,
             config: {
               systemInstruction: tutorSystemPrompt,

@@ -631,7 +631,7 @@ export default function App() {
       {toast && (
         <div className="fixed top-20 right-6 z-50 flex items-center space-x-3 bg-slate-950/95 border border-indigo-950/60 shadow-2xl p-3.5 rounded-2xl animate-fade-in backdrop-blur-md max-w-sm">
           <div className={`w-2.5 h-2.5 rounded-full ${
-            toast.type === "success" ? "bg-emerald-500" : toast.type === "error" ? "bg-red-500" : "bg-indigo-500"
+            toast.type === "success" ? "bg-emerald-500" : toast.type === "error" ? "bg-amber-500" : "bg-blue-500"
           } animate-pulse`} />
           <p className="text-xs text-slate-200 font-medium tracking-tight leading-snug">{toast.message}</p>
         </div>
@@ -1174,13 +1174,13 @@ export default function App() {
                 type="text"
                 value={inputText}
                 onChange={e => setInputText(e.target.value)}
-                placeholder={materialsList.length === 0 ? "⚠️ Upload a lecture video link or textbook PDF first..." : !activeMaterial ? "👈 Choose a source file on the left tab to ground your question..." : "Inquire, test, or converse with your study supervisor..."}
-                disabled={materialsList.length === 0 || isThinking}
+                placeholder={activeMaterial ? `Ask about "${activeMaterial.name}" or anything else...` : "Ask any question, or upload a PDF / YouTube link on the left..."}
+                disabled={isThinking}
                 className="flex-1 bg-[#050812] border-2 border-indigo-950/40 focus:border-indigo-550 focus:border-indigo-600/60 rounded-xl px-4 py-3 text-xs text-white outline-none placeholder-slate-700 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
               />
               <button
                 type="submit"
-                disabled={materialsList.length === 0 || !activeMaterial || !inputText.trim() || isThinking}
+                disabled={!inputText.trim() || isThinking}
                 className="h-10 px-4.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition-colors flex items-center justify-center shadow-lg shadow-indigo-950/25 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                 title="Send Inquiry"
               >
